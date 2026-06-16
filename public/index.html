@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Live Access Portal</title>
+  <meta name="description" content="Secure access portal for TikTok Live hosting and remote tools." />
+  <style>
+    :root {
+      --bg: #0f1115;
+      --card-bg: rgba(22, 26, 33, 0.92);
+      --text: #e8ecf2;
+      --muted: #8b93a6;
+      --accent: #5dd1ff;
+      --accent2: #9b7bff;
+      --border: #232836;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow: hidden;
+    }
+
+    /* ── Loading screen ── */
+    .loader-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+      background: radial-gradient(circle at 20% 20%, rgba(93, 209, 255, 0.08), transparent 28%),
+                  radial-gradient(circle at 80% 0%, rgba(155, 123, 255, 0.10), transparent 35%),
+                  var(--bg);
+      transition: opacity 0.5s ease, visibility 0.5s ease;
+    }
+    .loader-screen.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .loader-brand {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .loader-spinner {
+      width: 40px;
+      height: 40px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    .loader-text {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* ── Portal iframe ── */
+    .portal-frame {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: var(--bg);
+    }
+
+    /* ── Error fallback ── */
+    .error-screen {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 9998;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      padding: 32px;
+      background: var(--bg);
+    }
+    .error-screen.active {
+      display: flex;
+    }
+
+    .error-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 32px;
+      max-width: 440px;
+      text-align: center;
+      box-shadow: 0 24px 48px rgba(0,0,0,0.35);
+    }
+
+    .error-icon {
+      font-size: 48px;
+      margin-bottom: 16px;
+    }
+
+    .error-card h2 {
+      margin-bottom: 8px;
+      font-size: 20px;
+    }
+
+    .error-card p {
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.6;
+      margin-bottom: 20px;
+    }
+
+    .retry-btn {
+      display: inline-block;
+      padding: 12px 28px;
+      border: 1px solid var(--border);
+      background: linear-gradient(135deg, rgba(93,209,255,0.18), rgba(155,123,255,0.18));
+      color: var(--text);
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 15px;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .retry-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 16px rgba(93, 209, 255, 0.2);
+    }
+  </style>
+</head>
+<body>
+  <!-- Loading screen -->
+  <div id="loaderScreen" class="loader-screen">
+    <div class="loader-brand">Live Access Portal</div>
+    <div class="loader-spinner"></div>
+    <div class="loader-text">Connecting to portal...</div>
+  </div>
+
+  <!-- Error fallback -->
+  <div id="errorScreen" class="error-screen">
+    <div class="error-card">
+      <div class="error-icon">⚠️</div>
+      <h2>Connection Issue</h2>
+      <p>Unable to connect to the portal server. The server may be starting up — this can take up to 30 seconds on free hosting.</p>
+      <button class="retry-btn" onclick="location.reload()">Try Again</button>
+    </div>
+  </div>
+
+  <!-- Portal iframe -->
+  <iframe
+    id="portalFrame"
+    class="portal-frame"
+    src="/api/proxy?path=/portal.html"
+    title="Live Access Portal"
+    allow="clipboard-read; clipboard-write"
+    style="opacity: 0; transition: opacity 0.4s ease;"
+  ></iframe>
+
+  <script>
+    const frame = document.getElementById('portalFrame');
+    const loader = document.getElementById('loaderScreen');
+    const errorScreen = document.getElementById('errorScreen');
+    let loadTimeout;
+
+    // When iframe loads successfully, show it and hide loader
+    frame.addEventListener('load', () => {
+      clearTimeout(loadTimeout);
+      frame.style.opacity = '1';
+      loader.classList.add('hidden');
+    });
+
+    // If iframe doesn't load in 25 seconds, show error
+    loadTimeout = setTimeout(() => {
+      // Check if frame loaded by trying to access its content
+      try {
+        const doc = frame.contentDocument || frame.contentWindow?.document;
+        if (doc && doc.body && doc.body.innerHTML.length > 100) {
+          // It loaded fine, just the load event didn't fire
+          frame.style.opacity = '1';
+          loader.classList.add('hidden');
+          return;
+        }
+      } catch (e) {
+        // Cross-origin — means it loaded something
+        frame.style.opacity = '1';
+        loader.classList.add('hidden');
+        return;
+      }
+      // Still not loaded — show error
+      loader.classList.add('hidden');
+      errorScreen.classList.add('active');
+    }, 25000);
+  </script>
+</body>
+</html>

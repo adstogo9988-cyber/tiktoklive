@@ -1,0 +1,14 @@
+{
+  "name": "whitelabel-portal-proxy",
+  "version": "1.0.0",
+  "description": "White-label proxy for TikTok Live portal — hides origin URL and removes Contact button",
+  "private": true,
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "http-proxy": "^1.18.1",
+    "ws": "^8.21.0"
+  }
+}

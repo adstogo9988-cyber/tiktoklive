@@ -1,0 +1,5 @@
+node_modules/
+temp_auth.js
+temp_mode1.html
+.env
+.DS_Store
